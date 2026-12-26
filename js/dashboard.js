@@ -23,7 +23,7 @@ async function loadStats() {
       classboardSupabase.from("files").select("*", { count: "exact", head: true }),
       classboardSupabase.from("subjects").select("*", { count: "exact", head: true }),
       classboardSupabase.from("announcements").select("*", { count: "exact", head: true }),
-      supabase
+      classboardSupabase
         .from("files")
         .select("id", { count: "exact", head: true })
         .gte("created_at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
@@ -66,7 +66,7 @@ async function loadSubjects() {
 
 async function loadPinnedAnnouncements() {
   const el = document.getElementById("pinned-announcements");
-  const { data, error } = await supabase
+  const { data, error } = await classboardSupabase
     .from("announcements")
     .select("*")
     .order("created_at", { ascending: false })
