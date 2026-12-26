@@ -33,7 +33,7 @@ let currentProfile = null;
 })();
 
 async function loadFiles(subjectId) {
-  const { data, error } = await supabase
+  const { data, error } = await classboardSupabase
     .from("files")
     .select("*")
     .eq("subject_id", subjectId)
