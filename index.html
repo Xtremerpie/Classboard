@@ -56,10 +56,11 @@
         button.disabled = true;
         button.textContent = "Connecting to Supabase…";
         try {
-          // Use a Supabase anonymous auth session so existing signed-in read policies
-          // can serve preview data without exposing tables to unauthenticated visitors.
-          const { error: authError } = await classboardSupabase.auth.signInAnonymously();
-          if (authError) throw authError;
+          // Test mode is a local, read-only preview. It uses the configured public
+          // Supabase client directly and does not require an anonymous-auth endpoint.
+          if (typeof classboardSupabase === "undefined") {
+            throw new Error("Supabase client is unavailable. Refresh the page and check your connection.");
+          }
           sessionStorage.setItem("classboard_test_mode", "1");
           window.location.replace("dashboard.html");
         } catch (connectError) {
