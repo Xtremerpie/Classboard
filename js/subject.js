@@ -71,7 +71,7 @@ function renderFiles(files) {
   el.innerHTML = files
     .map((f) => {
       const meta = fileTypeMeta(f.name);
-      const { data: pub } = supabase.storage.from("classboard-files").getPublicUrl(f.path);
+      const { data: pub } = classboardSupabase.storage.from("classboard-files").getPublicUrl(f.path);
       const canDelete = currentProfile.role === "teacher";
       return `
         <div class="card file-row">
@@ -91,8 +91,8 @@ function renderFiles(files) {
 
 async function deleteFile(id, path) {
   if (!confirm("Delete this file for everyone?")) return;
-  const { error: storageError } = await supabase.storage.from("classboard-files").remove([path]);
-  const { error: rowError } = await supabase.from("files").delete().eq("id", id);
+  const { error: storageError } = await classboardSupabase.storage.from("classboard-files").remove([path]);
+  const { error: rowError } = await classboardSupabase.from("files").delete().eq("id", id);
   if (storageError || rowError) {
     showToast("Couldn't delete the file.", "error");
     return;
