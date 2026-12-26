@@ -44,7 +44,7 @@
       const continueLink = document.getElementById("continue-link");
       const TEST_MODE_PASSWORD = "xtremerpie000";
 
-      document.getElementById("test-mode-form").addEventListener("submit", (event) => {
+      document.getElementById("test-mode-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const entered = document.getElementById("test-mode-password").value;
         const error = document.getElementById("test-mode-error");
@@ -52,8 +52,22 @@
           error.textContent = "Incorrect test mode password. Please try again.";
           return;
         }
-        sessionStorage.setItem("classboard_test_mode", "1");
-        window.location.replace("dashboard.html");
+        const button = event.submitter;
+        button.disabled = true;
+        button.textContent = "Connecting to Supabase…";
+        try {
+          // Use a Supabase anonymous auth session so existing signed-in read policies
+          // can serve preview data without exposing tables to unauthenticated visitors.
+          const { error: authError } = await supabase.auth.signInAnonymously();
+          if (authError) throw authError;
+          sessionStorage.setItem("classboard_test_mode", "1");
+          window.location.replace("dashboard.html");
+        } catch (connectError) {
+          error.textContent = connectError.message ||
+            "Could not start the Supabase test session. Enable Anonymous sign-ins in Supabase Authentication settings.";
+          button.disabled = false;
+          button.textContent = "Open test mode";
+        }
       });
 
       (async () => {
