@@ -58,7 +58,7 @@
         try {
           // Use a Supabase anonymous auth session so existing signed-in read policies
           // can serve preview data without exposing tables to unauthenticated visitors.
-          const { error: authError } = await supabase.auth.signInAnonymously();
+          const { error: authError } = await classboardSupabase.auth.signInAnonymously();
           if (authError) throw authError;
           sessionStorage.setItem("classboard_test_mode", "1");
           window.location.replace("dashboard.html");
@@ -72,11 +72,11 @@
 
       (async () => {
         try {
-          if (!window.supabase?.createClient || typeof supabase === "undefined") {
+          if (!window.supabase?.createClient || typeof classboardSupabase === "undefined" || !classboardSupabase.auth) {
             throw new Error("Supabase SDK did not load. Check your internet connection and refresh.");
           }
           const result = await Promise.race([
-            supabase.auth.getSession(),
+            classboardSupabase.auth.getSession(),
             new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase connection timed out.")), 10000))
           ]);
           if (result.data?.session) {
