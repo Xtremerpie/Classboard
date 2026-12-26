@@ -15,7 +15,7 @@ let currentProfile = null;
 
 async function loadSubjectOptions() {
   const select = document.getElementById("subject-select");
-  const { data, error } = await supabase.from("subjects").select("*").order("name");
+  const { data, error } = await classboardSupabase.from("subjects").select("*").order("name");
   if (error || !data) return;
   data.forEach((s) => {
     const opt = document.createElement("option");
@@ -81,12 +81,12 @@ document.getElementById("upload-form").addEventListener("submit", async (e) => {
     const safeName = selectedFile.name.replace(/[^a-zA-Z0-9_.-]/g, "_");
     const path = `${subjectId}/${Date.now()}_${safeName}`;
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await classboardSupabase.storage
       .from("classboard-files")
       .upload(path, selectedFile);
     if (uploadError) throw uploadError;
 
-    const { error: insertError } = await supabase.from("files").insert({
+    const { error: insertError } = await classboardSupabase.from("files").insert({
       name: selectedFile.name,
       path,
       size: selectedFile.size,
