@@ -20,9 +20,9 @@
 async function loadStats() {
   const [{ count: fileCount }, { count: subjectCount }, { count: announceCount }, todayFiles] =
     await Promise.all([
-      supabase.from("files").select("*", { count: "exact", head: true }),
-      supabase.from("subjects").select("*", { count: "exact", head: true }),
-      supabase.from("announcements").select("*", { count: "exact", head: true }),
+      classboardSupabase.from("files").select("*", { count: "exact", head: true }),
+      classboardSupabase.from("subjects").select("*", { count: "exact", head: true }),
+      classboardSupabase.from("announcements").select("*", { count: "exact", head: true }),
       supabase
         .from("files")
         .select("id", { count: "exact", head: true })
@@ -37,7 +37,7 @@ async function loadStats() {
 
 async function loadSubjects() {
   const grid = document.getElementById("subject-grid");
-  const { data: subjects, error } = await supabase.from("subjects").select("*").order("name");
+  const { data: subjects, error } = await classboardSupabase.from("subjects").select("*").order("name");
 
   if (error || !subjects || subjects.length === 0) {
     grid.innerHTML = `<div class="empty-state"><div class="icon">📚</div>No subjects yet. ${
@@ -47,7 +47,7 @@ async function loadSubjects() {
   }
 
   // File counts per subject
-  const { data: counts } = await supabase.from("files").select("subject_id");
+  const { data: counts } = await classboardSupabase.from("files").select("subject_id");
   const countMap = {};
   (counts || []).forEach((f) => (countMap[f.subject_id] = (countMap[f.subject_id] || 0) + 1));
 
@@ -108,7 +108,7 @@ async function loadRecentUploads() {
   el.innerHTML = data
     .map((f) => {
       const meta = fileTypeMeta(f.name);
-      const { data: pub } = supabase.storage.from("classboard-files").getPublicUrl(f.path);
+      const { data: pub } = classboardSupabase.storage.from("classboard-files").getPublicUrl(f.path);
       return `
         <div class="card file-row">
           <div class="file-icon" style="background:${meta.color}22;">${meta.icon}</div>
