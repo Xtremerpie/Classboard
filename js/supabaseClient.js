@@ -10,7 +10,7 @@ if (!window.supabase?.createClient) {
   throw new Error("Supabase SDK failed to load. Check your internet connection or CDN access.");
 }
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+const classboardSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
