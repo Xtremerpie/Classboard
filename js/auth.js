@@ -21,7 +21,7 @@ async function getProfile() {
   }
   const session = await getSession();
   if (!session) return null;
-  const { data, error } = await supabase
+  const { data, error } = await classboardSupabase
     .from("profiles")
     .select("*")
     .eq("id", session.user.id)
