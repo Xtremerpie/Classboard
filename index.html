@@ -3,24 +3,54 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0a0f1c" />
 <title>ClassBoard</title>
 <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div class="centered-page">
-    <div class="card center" style="padding: 48px 40px; max-width: 380px;">
-      <div class="brand-mark" style="margin: 0 auto 18px; width:48px;height:48px;font-size:22px;">🎓</div>
-      <h1 style="font-size: 22px; margin-bottom: 8px;">ClassBoard</h1>
-      <p style="margin-bottom: 24px;">Loading your classroom…</p>
-    </div>
-  </div>
+  <main class="centered-page">
+    <section class="card center" style="padding:48px 40px;max-width:420px;width:100%;">
+      <div class="brand-mark" style="margin:0 auto 18px;width:48px;height:48px;font-size:22px;">🎓</div>
+      <h1 style="font-size:22px;margin-bottom:8px;">ClassBoard</h1>
+      <p id="loading-message" role="status" aria-live="polite">Connecting to your classroom…</p>
+      <p id="loading-error" class="error-text" style="margin-top:14px;" hidden></p>
+      <a id="continue-link" class="btn btn-primary" href="login.html" style="margin-top:18px;" hidden>Continue to sign in</a>
+    </section>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabaseClient.js"></script>
   <script>
     (async () => {
-      const { data } = await supabase.auth.getSession();
-      window.location.href = data.session ? "dashboard.html" : "login.html";
+      const message = document.getElementById("loading-message");
+      const errorBox = document.getElementById("loading-error");
+      const continueLink = document.getElementById("continue-link");
+
+      const showFallback = (messageText) => {
+        message.textContent = "ClassBoard couldn't finish loading.";
+        errorBox.textContent = messageText;
+        errorBox.hidden = false;
+        continueLink.hidden = false;
+      };
+
+      try {
+        if (!window.supabase?.createClient || typeof supabase === "undefined") {
+          throw new Error("The Supabase library did not load. Check your connection and refresh.");
+        }
+
+        // Avoid leaving visitors on an endless loading screen if the network is unavailable.
+        const sessionResult = await Promise.race([
+          supabase.auth.getSession(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("The connection timed out. Please continue to sign in or try again.")), 10000)
+          )
+        ]);
+
+        window.location.replace(sessionResult.data?.session ? "dashboard.html" : "login.html");
+      } catch (error) {
+        console.error("ClassBoard startup failed:", error);
+        showFallback(error?.message || "A startup error occurred. Please try again.");
+      }
     })();
   </script>
 </body>
