@@ -94,7 +94,7 @@ async function loadPinnedAnnouncements() {
 
 async function loadRecentUploads() {
   const el = document.getElementById("recent-uploads");
-  const { data, error } = await supabase
+  const { data, error } = await classboardSupabase
     .from("files")
     .select("*, subjects(name)")
     .order("created_at", { ascending: false })
