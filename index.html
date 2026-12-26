@@ -9,10 +9,26 @@
 </head>
 <body>
   <main class="centered-page">
-    <section class="card center" style="padding:48px 40px;max-width:420px;width:100%;">
+    <section class="card center" style="padding:40px 32px;max-width:440px;width:100%;">
       <div class="brand-mark" style="margin:0 auto 18px;width:48px;height:48px;font-size:22px;">🎓</div>
-      <h1 style="font-size:22px;margin-bottom:8px;">ClassBoard</h1>
-      <p id="loading-message" role="status" aria-live="polite">Connecting to your classroom…</p>
+      <h1 style="font-size:24px;margin-bottom:8px;">ClassBoard</h1>
+      <p id="loading-message" role="status" aria-live="polite">Checking your classroom connection…</p>
+
+      <div id="entry-options" hidden>
+        <p style="margin:18px 0 20px;">Choose how you'd like to enter.</p>
+        <a class="btn btn-primary btn-block" href="login.html">Sign in / Create account</a>
+        <div style="height:12px;"></div>
+        <form id="test-mode-form" style="text-align:left;">
+          <div class="field">
+            <label for="test-mode-password">Test mode password</label>
+            <input id="test-mode-password" type="password" autocomplete="off" required placeholder="Enter test access password" />
+          </div>
+          <p id="test-mode-error" class="error-text" role="alert"></p>
+          <button class="btn btn-ghost btn-block" type="submit">Open test mode</button>
+        </form>
+        <p class="muted" style="font-size:11px;margin-top:16px;">Test mode is read-only. Supabase access still depends on your database policies.</p>
+      </div>
+
       <p id="loading-error" class="error-text" style="margin-top:14px;" hidden></p>
       <a id="continue-link" class="btn btn-primary" href="login.html" style="margin-top:18px;" hidden>Continue to sign in</a>
     </section>
@@ -21,36 +37,49 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabaseClient.js"></script>
   <script>
-    (async () => {
+    (() => {
       const message = document.getElementById("loading-message");
+      const options = document.getElementById("entry-options");
       const errorBox = document.getElementById("loading-error");
       const continueLink = document.getElementById("continue-link");
+      const TEST_MODE_PASSWORD = "xtremerpie000";
 
-      const showFallback = (messageText) => {
-        message.textContent = "ClassBoard couldn't finish loading.";
-        errorBox.textContent = messageText;
-        errorBox.hidden = false;
-        continueLink.hidden = false;
-      };
-
-      try {
-        if (!window.supabase?.createClient || typeof supabase === "undefined") {
-          throw new Error("The Supabase library did not load. Check your connection and refresh.");
+      document.getElementById("test-mode-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const entered = document.getElementById("test-mode-password").value;
+        const error = document.getElementById("test-mode-error");
+        if (entered !== TEST_MODE_PASSWORD) {
+          error.textContent = "Incorrect test mode password. Please try again.";
+          return;
         }
+        sessionStorage.setItem("classboard_test_mode", "1");
+        window.location.replace("dashboard.html");
+      });
 
-        // Avoid leaving visitors on an endless loading screen if the network is unavailable.
-        const sessionResult = await Promise.race([
-          supabase.auth.getSession(),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("The connection timed out. Please continue to sign in or try again.")), 10000)
-          )
-        ]);
-
-        window.location.replace(sessionResult.data?.session ? "dashboard.html" : "login.html");
-      } catch (error) {
-        console.error("ClassBoard startup failed:", error);
-        showFallback(error?.message || "A startup error occurred. Please try again.");
-      }
+      (async () => {
+        try {
+          if (!window.supabase?.createClient || typeof supabase === "undefined") {
+            throw new Error("Supabase SDK did not load. Check your internet connection and refresh.");
+          }
+          const result = await Promise.race([
+            supabase.auth.getSession(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase connection timed out.")), 10000))
+          ]);
+          if (result.data?.session) {
+            window.location.replace("dashboard.html");
+            return;
+          }
+          message.textContent = "Connect to your classroom or preview ClassBoard.";
+          options.hidden = false;
+        } catch (error) {
+          console.error("ClassBoard startup failed:", error);
+          message.textContent = "ClassBoard couldn't complete its startup check.";
+          errorBox.textContent = error?.message || "Please check your connection and try again.";
+          errorBox.hidden = false;
+          continueLink.hidden = false;
+          options.hidden = false;
+        }
+      })();
     })();
   </script>
 </body>
