@@ -20,7 +20,7 @@ let currentProfile = null;
 
 async function loadAnnouncements() {
   const el = document.getElementById("announce-list");
-  const { data, error } = await supabase
+  const { data, error } = await classboardSupabase
     .from("announcements")
     .select("*")
     .order("created_at", { ascending: false });
