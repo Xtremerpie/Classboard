@@ -11,7 +11,7 @@ function isTestMode() {
 }
 
 async function getSession() {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await classboardSupabase.auth.getSession();
   return data.session;
 }
 
@@ -61,11 +61,11 @@ async function requireTeacher() {
 }
 
 async function signUp({ fullName, email, password, role, rollNumber }) {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await classboardSupabase.auth.signUp({ email, password });
   if (error) throw error;
   const userId = data.user?.id;
   if (userId) {
-    const { error: profileError } = await supabase.from("profiles").insert({
+    const { error: profileError } = await classboardSupabase.from("profiles").insert({
       id: userId,
       full_name: fullName,
       role,
@@ -77,7 +77,7 @@ async function signUp({ fullName, email, password, role, rollNumber }) {
 }
 
 async function signIn({ email, password }) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await classboardSupabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return data;
 }
@@ -88,7 +88,7 @@ async function signOut() {
     window.location.href = "index.html";
     return;
   }
-  await supabase.auth.signOut();
+  await classboardSupabase.auth.signOut();
   window.location.href = "login.html";
 }
 
