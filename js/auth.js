@@ -1,8 +1,14 @@
 // ============================================================
 // ClassBoard — auth
-// Roles are stored in the `profiles` table (id, full_name, role).
-// role is one of: "teacher" | "student"
+// Test mode is a read-only visitor preview, not a real Supabase user.
+// Database Row Level Security remains responsible for data access.
 // ============================================================
+
+const TEST_MODE_KEY = "classboard_test_mode";
+
+function isTestMode() {
+  return sessionStorage.getItem(TEST_MODE_KEY) === "1";
+}
 
 async function getSession() {
   const { data } = await supabase.auth.getSession();
@@ -10,6 +16,9 @@ async function getSession() {
 }
 
 async function getProfile() {
+  if (isTestMode()) {
+    return { id: null, full_name: "Test Viewer", role: "student", is_test_mode: true };
+  }
   const session = await getSession();
   if (!session) return null;
   const { data, error } = await supabase
@@ -24,8 +33,9 @@ async function getProfile() {
   return data;
 }
 
-// Redirect to login if not authenticated. Call at the top of protected pages.
+// Redirect to login if not authenticated or in test preview mode.
 async function requireAuth() {
+  if (isTestMode()) return getProfile();
   const session = await getSession();
   if (!session) {
     window.location.href = "login.html";
@@ -34,8 +44,13 @@ async function requireAuth() {
   return await getProfile();
 }
 
-// Redirect non-teachers away from teacher-only pages.
+// Test mode is always read-only and can never use teacher-only features.
 async function requireTeacher() {
+  if (isTestMode()) {
+    showToast("Uploads are disabled in read-only test mode.", "error");
+    window.location.href = "dashboard.html";
+    return null;
+  }
   const profile = await requireAuth();
   if (profile && profile.role !== "teacher") {
     showToast("Teachers only — redirecting.", "error");
@@ -48,9 +63,6 @@ async function requireTeacher() {
 async function signUp({ fullName, email, password, role, rollNumber }) {
   const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw error;
-
-  // Create the matching profile row. If email confirmation is required,
-  // this still works because Supabase issues a user id immediately.
   const userId = data.user?.id;
   if (userId) {
     const { error: profileError } = await supabase.from("profiles").insert({
@@ -71,28 +83,36 @@ async function signIn({ email, password }) {
 }
 
 async function signOut() {
+  if (isTestMode()) {
+    sessionStorage.removeItem(TEST_MODE_KEY);
+    window.location.href = "index.html";
+    return;
+  }
   await supabase.auth.signOut();
   window.location.href = "login.html";
 }
 
-// Renders the user chip in the topbar. Call on every protected page.
 async function renderUserChip(profile) {
   const chip = document.getElementById("user-chip");
   if (!chip || !profile) return;
-  const initials = (profile.full_name || "?")
-    .split(" ")
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-  chip.innerHTML = `
-    <div class="avatar">${initials}</div>
-    <div>
-      <div>${escapeHtml(profile.full_name || "Unnamed")}</div>
-      <div class="role-tag">${profile.role}</div>
-    </div>
-  `;
+  if (profile.is_test_mode) {
+    chip.innerHTML = '<div class="avatar">T</div><div><div>Test Viewer</div><div class="role-tag">Read-only test mode</div></div>';
+  } else {
+    const initials = (profile.full_name || "?")
+      .split(" ")
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
+    chip.innerHTML = `
+      <div class="avatar">${initials}</div>
+      <div>
+        <div>${escapeHtml(profile.full_name || "Unnamed")}</div>
+        <div class="role-tag">${profile.role}</div>
+      </div>
+    `;
+  }
   chip.style.cursor = "pointer";
-  chip.title = "Sign out";
+  chip.title = "Exit / Sign out";
   chip.addEventListener("click", signOut);
 }
