@@ -55,7 +55,7 @@ document.getElementById("new-announce-form").addEventListener("submit", async (e
   const body = document.getElementById("an-body").value.trim();
   if (!title || !body) return;
 
-  const { error } = await supabase.from("announcements").insert({
+  const { error } = await classboardSupabase.from("announcements").insert({
     title,
     body,
     created_by: currentProfile.id,
